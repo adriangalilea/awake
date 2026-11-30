@@ -120,7 +120,8 @@ The verbs are mise tasks (`mise.toml`; `mise tasks` lists them):
 mise check           # format + compile, the fast gate
 mise run install     # build + install + restart the daemon
 mise notes           # draft notes/<version>.md from the commits
-mise run release     # signed, notarized, stapled dmg → tag → GitHub Release → garden → cask
+ship release awake   # swift-utils' ship: signed, notarized, stapled dmg
+ship publish awake   # tag → GitHub Release → garden → cask
 mise scene           # compile scenes/*.scene into the timelines the web plays
 mise film            # film each scene (WebP + mp4) and publish it to the CDN
 ```

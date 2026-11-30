@@ -4,7 +4,7 @@
 # The group NAMES below are the soft half: Added/Fixed/Changed/Performance/
 # Polish earn a designed glyph and colour, anything else still renders plainly.
 # git-cliff drafts into the shape (`mise notes`), a human rewrites the items,
-# and `mise run release` refuses anything that lost it.
+# and the release refuses anything that lost it.
 [changelog]
 header = ""
 body = """

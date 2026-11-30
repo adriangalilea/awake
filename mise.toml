@@ -3,15 +3,16 @@
 #   build      the binary (release)
 #   check      format + compile everything, debug — the FAST typecheck (0 warnings)
 #   install    build + install awake Dev (Apple Development, its own agent/state/logs), the symlinks; stops the release's agent
-#   install:release  the release from dist/ with its agent; stops awake Dev's
 #   uninstall  remove both apps, symlinks, launchd agents (sudoers grant: `awake grant --remove`)
 #   clean      remove the build directory
 #   notes      draft notes/$VERSION.md from the commits (you then rewrite it)
-#   release    `ship release` (one approval: the notarized dmg of these commits), then `ship publish` (swift-utils): tag → GitHub Release → publish → cask ($TAP)
-#   ship-check what would stop a release right now, each blocked gate with its real answer
-#   publish    dmg → R2 behind awake.untitled.garden/releases (the COUNTED url) + notes → garden ($GARDEN)
+#   publish    the publishing's own step: $DMG → R2 behind awake.untitled.garden/releases (the COUNTED url) + notes → garden ($GARDEN)
 #   icon       awake.icon (Icon Composer, SVG layers) → Assets.car + awake.icns + icon.png (swift-utils' mark)
 #   bundle     awake.app, unsigned, in $DIST: what a release signs ([_.ship.awake], at the end)
+# A release is [_.ship.awake], read by swift-utils' ship (`ship release awake`
+# then `ship publish awake`; on the household's Macs, hq's `hq ship`): the
+# bundle signed after one yes, notarized, the dmg, then the tag, the GitHub
+# release, `mise run publish` and the cask.
 # Each compiling leaf reserves its SwiftPM scratch directory through build.
 # scripts/assemble.sh builds the .app for install AND release, one implementation.
 
@@ -166,7 +167,7 @@ run = "swift scripts/glyphlab.swift"
 # The installed experience of the development build: "awake Dev" in
 # ~/Applications with its own agent, state and logs, `awake`/`asleep` pointing
 # into it. The release's agent is stopped first (its app and state untouched;
-# its claims wait there until `mise run install:release` swaps back).
+# its claims wait there until the release is installed again).
 [tasks.install]
 tags = ["build-steps"]
 description = "Build + install awake Dev (Apple Development) with its agent, symlinks and skill; stops the release's agent"
@@ -213,37 +214,6 @@ echo "installed $DEV_APP (+ awake, asleep symlinks, the agent skill)"
 RESERVED
 '''
 
-# Back to the release (what `mise run release` built into $DIST, of exactly
-# these commits): awake Dev's agent stopped, the release installed with its
-# agent, `awake`/`asleep` pointing into it.
-[tasks."install:release"]
-tags = ["build-steps"]
-description = "Install the release from dist/ with its agent; stops awake Dev's agent"
-tools = { "spm:adriangalilea/swift-utils" = { version = "0.100.0", filter_bins = "grant,ship,mark,since" } }
-run = '''
-build run --step awake-install-release --writes "$APP" --writes "$DEV_APP" --writes "$DIST" -- /bin/bash -eu <<'RESERVED'
-ship released
-# The release leaves the app zipped, never a runnable copy at rest beside the
-# installed one; it is unpacked out of sight and moved into place.
-zip="$DIST/awake.app.zip"
-[ -f "$zip" ] || { echo "no $zip: mise run release"; exit 1; }
-prefix="${PREFIX:-$HOME/.local}"
-test -x "$DEV_APPBIN" && "$DEV_APPBIN" agent uninstall || true
-stage="$(mktemp -d)"
-ditto -x -k "$zip" "$stage"
-rm -rf "$APP.old"
-if [ -d "$APP" ]; then mv "$APP" "$APP.old"; fi
-mv "$stage/awake.app" "$APP"
-rm -rf "$APP.old" "$stage"
-# The installed copy is the only record LaunchServices keeps of it.
-ship installed "$APP"
-ln -sf "$APPBIN" "$prefix/bin/awake"
-ln -sf "$APPBIN" "$prefix/bin/asleep"
-echo "installed $APP (+ awake, asleep symlinks)"
-"$APPBIN" agent install
-RESERVED
-'''
-
 [tasks.uninstall]
 tags = ["build-steps"]
 description = "Remove both apps (release and awake Dev), their agents and the symlinks (sudoers grant: awake grant --remove)"
@@ -277,46 +247,9 @@ git-cliff --config .github/cliff.toml --unreleased --tag "$VERSION" -o "$notes"
 echo "drafted $notes — REWRITE it for humans, then commit it"
 '''
 
-# A release is signed only after a person approves its exact commits: `ship
-# release` (swift-utils) asks once through Authz, builds its working clone of
-# them with
-# scripts/release (release.json), the Developer ID and the App Store Connect
-# key reaching that build alone, and leaves the notarized dmg in $DIST. Then
-# `ship publish` (swift-utils), from this checkout, refuses unless that dmg is
-# the release of exactly these commits, and tags, pushes and runs the
-# channels. CI's job is the 0-warning gate, nothing more.
-[tasks.release]
-tags = ["build-steps"]
-description = "ship release (one approval: the notarized dmg of these commits), then ship publish: tag, GitHub Release, publish, cask"
-depends = ["check", "ship-check"]
-# swift-utils' `ship`, one release for every app. A task tool, not [tools]: CI
-# (mise check) never releases, so it never builds it.
-tools = { "spm:adriangalilea/swift-utils" = { version = "0.100.0", filter_bins = "grant,ship,mark,since" } }
-run = '''
-ship release
-ship publish --name awake --app "$DIST/awake.app" --github --after "mise run publish" --cask
-'''
-
-# Inside `ship release` only (scripts/release): its keychain and key are in
-# the environment, and ship build refuses anywhere else.
-[tasks."release:build"]
-tags = ["build-steps"]
-description = "ship build, inside ship release: signed, notarized dmg in $DIST"
-tools = { "spm:adriangalilea/swift-utils" = { version = "0.100.0", filter_bins = "grant,ship,mark,since" } }
-run = '''
-ship build --team G387QW47LV --name awake --app "$DIST/awake.app" \
-  --assemble "mise run build && scripts/assemble.sh $DIST/awake.app" \
-  --sign Contents/Helpers/awake-notifier.app
-'''
-
-# Every gate publishing would hold, each blocked one with its real answer.
-[tasks.ship-check]
-description = "ship check: what would stop a release right now"
-tools = { "spm:adriangalilea/swift-utils" = { version = "0.100.0", filter_bins = "grant,ship,mark,since" } }
-run = 'ship check --name awake --app "$DIST/awake.app" --github --cask'
-
-# The garden half of a release, ship's --after: the dmg behind the counted
-# download URL, the notes on the surface. It runs BEFORE the cask bump: the
+# The garden half of a release, the publish table's `after`: the dmg the
+# signing made (DMG, with VERSION, in the environment the publishing gives
+# it) behind the counted download URL, the notes on the surface. It runs BEFORE the cask bump: the
 # cask's URL is this one, and brew fetches it the moment the tap updates. The
 # untitled garden monorepo's release tool is the ONE writer to the R2 bucket
 # behind <slug>.untitled.garden/releases/<file>, the download URL that is
@@ -324,28 +257,24 @@ run = 'ship check --name awake --app "$DIST/awake.app" --github --cask'
 # to the surface's release rows. GARDEN names that checkout; unset (a fork),
 # both are skipped and downloads simply go unmeasured.
 [tasks.publish]
-description = "dmg → R2 behind awake.untitled.garden/releases (the counted url) + notes → garden"
+description = "$DMG → R2 behind awake.untitled.garden/releases (the counted url) + notes → garden"
 run = '''
-dmg="$DIST/awake-$VERSION.dmg"
-test -f "$dmg" || { echo "no $dmg: run 'mise release'"; exit 1; }
+test -f "${DMG:?DMG names the signed dmg: the publishing runs this step}" || { echo "no $DMG"; exit 1; }
 if [ -z "$GARDEN" ]; then echo "GARDEN is not set, skipping publish (downloads uncounted)"; exit 0; fi
 test -d "$GARDEN/tools/release" || { echo "GARDEN=$GARDEN is not the garden checkout"; exit 1; }
-url=$(pnpm --dir "$GARDEN/tools/release" exec tsx dmg.ts awake "$PWD/$dmg") && echo "published $url"
+url=$(pnpm --dir "$GARDEN/tools/release" exec tsx dmg.ts awake "$DMG") && echo "published $url"
 cd "$GARDEN" && pnpm --silent garden notes awake
 '''
 
 # What awake ships, read by ship and hq alike: the bundle task's app,
 # unsigned, the notifier signed first; on a Mac, `awake` and `asleep` link
-# into the installed bundle. Until the table's publishing tags and makes the
-# GitHub release, `mise release` (the pinned ship, release.json) is the
-# release.
+# into the installed bundle.
 [_.ship.awake]
 task = "bundle"
 app = "dist/awake.app"
 id = "garden.untitled.awake"
 version = "VERSION"
 sign = ["Contents/Helpers/awake-notifier.app"]
-on = ["household"]
 
 [_.ship.awake.links]
 "bin/awake" = "Contents/MacOS/awake"

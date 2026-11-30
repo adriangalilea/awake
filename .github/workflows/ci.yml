@@ -1,5 +1,5 @@
 # The only thing CI does. Releasing needs a signing certificate and a notary
-# key, so it happens locally (`mise run release`); nothing here touches a secret.
+# key, so it happens locally (`ship release awake`); nothing here touches a secret.
 # The gate: format-clean (swift-format changes nothing) + 0 warnings.
 name: ci
 
