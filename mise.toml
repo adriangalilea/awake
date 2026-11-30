@@ -167,13 +167,17 @@ run = "swift scripts/glyphlab.swift"
 # The installed experience of the development build: "awake Dev" in
 # ~/Applications with its own agent, state and logs, `awake`/`asleep` pointing
 # into it. The release's agent is stopped first (its app and state untouched;
-# its claims wait there until the release is installed again).
+# its claims wait there until the release is installed again). Signed with
+# SIGN_ID, your own Apple Development identity (`security find-identity -v -p
+# codesigning`). On the household's Macs a development build is hq's instead:
+# `hq ship install --dev awake` builds the bundle task as awake Dev, signs it
+# and puts it in place with the links.
 [tasks.install]
 tags = ["build-steps"]
-description = "Build + install awake Dev (Apple Development) with its agent, symlinks and skill; stops the release's agent"
+description = "Build + install awake Dev (signed with SIGN_ID) with its agent, symlinks and skill; stops the release's agent"
 depends = ["icon"]
-tools = { "spm:adriangalilea/swift-utils" = { version = "0.100.0", filter_bins = "grant,ship,mark,since" } }
 run = '''
+[ -n "$SIGN_ID" ] || { echo "SIGN_ID is not set: your Apple Development identity (security find-identity -v -p codesigning)"; exit 1; }
 mise run build
 build run --step awake-install --writes "$APP" --writes "$DEV_APP" --writes .build --writes Resources -- /bin/bash -eu <<'RESERVED'
 prefix="${PREFIX:-$HOME/.local}"
@@ -184,15 +188,14 @@ test -x "$APPBIN" && "$APPBIN" agent uninstall || true
 # at the path, and an image caught unsigned mid-install is one launchd refuses.
 stage="$DEV_APP.staging"
 rm -rf "$stage"
-BUNDLE_ID="$DEV_ID" BUNDLE_NAME="awake Dev" scripts/assemble.sh "$stage"
+BUNDLE_ID="$DEV_ID" scripts/assemble.sh "$stage"
 # A certificate signature (never ad hoc: SMAppService refuses an ad-hoc bundle,
 # kSMErrorInvalidSignature, and TCC ties the notification permission to a stable
-# signature): the team's Apple Development identity, so permissions hold across
+# signature): an Apple Development identity, so permissions hold across
 # rebuilds. Inner first, then outer: a nested app carries its own signature
 # before the enclosing bundle is sealed over it.
-id=$(ship identity --team G387QW47LV)
-codesign --force --sign "$id" "$stage/Contents/Helpers/awake-notifier.app"
-codesign --force --sign "$id" "$stage"
+codesign --force --sign "$SIGN_ID" "$stage/Contents/Helpers/awake-notifier.app"
+codesign --force --sign "$SIGN_ID" "$stage"
 rm -rf "$DEV_APP.old"
 if [ -d "$DEV_APP" ]; then mv "$DEV_APP" "$DEV_APP.old"; fi
 mv "$stage" "$DEV_APP"

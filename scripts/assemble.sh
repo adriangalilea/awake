@@ -1,5 +1,6 @@
 #!/bin/sh
-# Bundle assembly, used by `mise install`, `mise dev` and the release so the
+# Bundle assembly, used by `mise run install` and the `bundle` task (which the
+# release and `hq ship install --dev` run) so the
 # app you run and the app you ship can never diverge.
 #   scripts/assemble.sh <destination.app>     (VERSION in the environment)
 # BUNDLE_ID names the app, its notifier (`<id>.notifier`) and its agent: the
@@ -16,7 +17,12 @@ dest="$1"
 [ -n "$dest" ] || { echo "usage: scripts/assemble.sh <destination.app>"; exit 1; }
 [ -n "$VERSION" ] || { echo "VERSION is not set"; exit 1; }
 id="${BUNDLE_ID:-garden.untitled.awake}"
-name="${BUNDLE_NAME:-awake}"
+# A development id names the app "awake Dev", so it stands beside the release
+# in Applications (hq ship install --dev installs it under that name).
+case "$id" in
+  *.dev) name="${BUNDLE_NAME:-awake Dev}" ;;
+  *) name="${BUNDLE_NAME:-awake}" ;;
+esac
 config="${CONFIG:-release}"
 helper="$dest/Contents/Helpers/awake-notifier.app"
 mkdir -p "$dest/Contents/MacOS" "$dest/Contents/Resources"

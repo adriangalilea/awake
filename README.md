@@ -42,7 +42,7 @@ Or the dmg from [awake.untitled.garden](https://awake.untitled.garden), or from 
 
 ```
 git clone https://github.com/adriangalilea/awake
-cd awake && mise run install     # needs mise (brew install mise); the verbs live in mise.toml
+cd awake && SIGN_ID=<your Apple Development identity> mise run install   # needs mise (brew install mise); the verbs live in mise.toml
 awake grant
 ```
 

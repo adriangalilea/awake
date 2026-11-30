@@ -197,9 +197,9 @@ public struct Claim: Codable, Equatable, Identifiable, Sendable {
 /// Which awake this process is: the release (`garden.untitled.awake`,
 /// Developer ID, installed by its release or the cask) or a development build
 /// (`garden.untitled.awake.dev`, "awake Dev", signed with the Apple Development
-/// certificate by `mise run install`; an unbundled debug run counts as
-/// development too). Two apps to macOS on purpose: SMAppService pins an agent
-/// to the certificate type that first registered it (untitled docs/apple.md
+/// certificate by `mise run install` or `hq ship install --dev awake`; an
+/// unbundled debug run counts as development too). Two apps to macOS on
+/// purpose: SMAppService pins an agent to the certificate type that first registered it (untitled docs/apple.md
 /// "Development builds"). The notifier helper (`<app>.notifier`) answers with
 /// its app's identity, so both read the same state.
 public enum Identity {
