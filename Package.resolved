@@ -1,5 +1,5 @@
 {
-  "originHash" : "b8e2acc16a8f7b234da6f90fd060eef15a629478da9734293b16cd5275116cde",
+  "originHash" : "21469c5e6ff7ad50b8379722c3d750b2b763646c8ef18c7c1b44ad06d19a4d49",
   "pins" : [
     {
       "identity" : "highlightr",
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/adriangalilea/swift-utils",
       "state" : {
-        "revision" : "bda7f8f85aafaf16439dee859fe8d4ec0a5d8176",
-        "version" : "0.38.6"
+        "revision" : "d24ff7a6652144ee991a4488ef94aff25b61fa82",
+        "version" : "0.117.1"
       }
     }
   ],

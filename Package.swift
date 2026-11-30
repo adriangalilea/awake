@@ -1,4 +1,4 @@
-// swift-tools-version: 6.2
+// swift-tools-version: 6.4
 // SwiftPM because the engine is a LIBRARY: the CLI client, the daemon, and any future
 // App reader all link AwakeKit instead of talking to a wire they don't own. One brain,
 // several mouths.
@@ -6,7 +6,7 @@ import PackageDescription
 
 let package = Package(
     name: "awake",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v27)],
     products: [
         .library(name: "AwakeKit", targets: ["AwakeKit"])
     ],
@@ -15,7 +15,7 @@ let package = Package(
         // PermissionGrants: the Standing vocabulary + the notification reach probe.
         // AppInstallations: the app's whole life (the agent as its job, the move into
         // Applications, upgrade and delete).
-        .package(url: "https://github.com/adriangalilea/swift-utils", .upToNextMinor(from: "0.38.6"))
+        .package(url: "https://github.com/adriangalilea/swift-utils", .upToNextMinor(from: "0.117.0"))
     ],
     targets: [
         // The engine. Knows the kernel flag, assertions, battery, sessions. Knows no UI;

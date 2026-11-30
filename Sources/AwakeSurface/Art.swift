@@ -8,8 +8,8 @@ import SwiftUI
 public enum AwakeAction: String, ActionSet {
     case toggleSession
 
-    public var spec: Spec {
-        Spec(
+    public var spec: ActionSpec {
+        ActionSpec(
             title: String(localized: "Toggle Awake Session"),
             symbol: "cup.and.heat.waves.fill",
             global: [KeyCombo("a", [.control, .option, .command])])

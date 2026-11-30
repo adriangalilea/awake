@@ -31,7 +31,7 @@ Right-click the menu bar cup, or press ⌃⌥⌘A anywhere, to toggle **your cla
 
 ## Install
 
-Requires macOS 26.
+Requires macOS 27.
 
 ```
 brew install --cask adriangalilea/tap/awake
