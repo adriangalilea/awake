@@ -1,6 +1,6 @@
 # The only thing CI does. Releasing needs a signing certificate and a notary
 # key, so it happens locally (`ship release awake`); nothing here touches a secret.
-# The gate: format-clean (swift-format changes nothing) + 0 warnings.
+# Check formatting, build the app, run the scenes and lint permissions.
 name: ci
 
 on:
@@ -17,5 +17,7 @@ permissions: {}
 jobs:
   check:
     uses: adriangalilea/ci/.github/workflows/mise.yml@c2ba9058dbad2cc8589da7419f2bd8b30ad9334a # v1.2.0
+    with:
+      runner: xcode-27
     permissions:
       contents: read
