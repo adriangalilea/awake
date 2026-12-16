@@ -1,7 +1,7 @@
 # awake — one state machine for keep-awake, menu bar + CLI. The verbs
 # (`mise <task>` from the repo root):
 #   build      the binary (release)
-#   check      format + compile everything, debug — the FAST typecheck (0 warnings)
+#   check      debug build, scenes and permission checks
 #   install    build + install awake Dev (Apple Development, its own agent/state/logs), the symlinks; stops the release's agent
 #   uninstall  remove both apps, symlinks, launchd agents (sudoers grant: `awake grant --remove`)
 #   clean      remove the build directory
@@ -67,11 +67,19 @@ run = "xcrun swift-format lint --recursive Sources/ scripts/"
 
 [tasks.check]
 tags = ["build-steps"]
-description = "format + compile everything, debug — the FAST typecheck (must be 0 warnings); recompiles the scenes, so a menu change that breaks one fails here"
+description = "Compile the app and its scenes, then check permissions"
 run = '''
-set -e
-mise run format
-build run --step awake-debug --writes .build -- swift build
+set -eo pipefail
+if [ "${GITHUB_ACTIONS:-}" = true ]; then
+    git ls-files -z -- 'Sources/*.swift' 'scripts/*.swift' | while IFS= read -r -d '' file; do
+        xcrun swift-format format "$file" | diff -u "$file" -
+    done
+fi
+if [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ] || ! command -v build >/dev/null; then
+    swift build
+else
+    build run --step awake-debug --writes .build -- swift build
+fi
 .build/debug/awake-scene scenes/*.scene > /dev/null || .build/debug/awake-scene scenes/*.scene
 mise run lock-in
 '''
