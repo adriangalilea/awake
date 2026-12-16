@@ -76,11 +76,12 @@ if [ "${GITHUB_ACTIONS:-}" = true ]; then
     done
 fi
 if [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ] || ! command -v build >/dev/null; then
-    swift build
+    swift build --only-use-versions-from-resolved-file
 else
-    build run --step awake-debug --writes .build -- swift build
+    build run --step awake-debug --writes .build -- swift build --only-use-versions-from-resolved-file
 fi
-.build/debug/awake-scene scenes/*.scene > /dev/null || .build/debug/awake-scene scenes/*.scene
+.build/debug/awake-scene scenes/*.scene --out .build/check-scenes
+diff -ru -x '*.scene' -x art.json -x .DS_Store scenes .build/check-scenes
 mise run lock-in
 '''
 
@@ -88,9 +89,16 @@ mise run lock-in
 # (and PermissionGrants): a direct SMAppService call or a permission read
 # fails the gate.
 [tasks.lock-in]
-description = "no hand-rolled install or permission code (grant lint)"
-tools = { "spm:adriangalilea/swift-utils" = { version = "0.100.0", filter_bins = "grant,ship,mark,since" } }
-run = "grant lint Sources"
+description = "Check permissions with grant from the app's locked swift-utils version"
+tags = ["build-steps"]
+run = '''
+set -- swift run --only-use-versions-from-resolved-file grant lint Sources
+if [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ] || ! command -v build >/dev/null; then
+    "$@"
+else
+    build run --step awake-grant --writes .build -- "$@"
+fi
+'''
 
 # THE SHOWCASE. scenes/*.scene are stories played through the real engine against a
 # scripted Mac (Sources/awake-scene); each compiles to a timeline @ag/macos-session
